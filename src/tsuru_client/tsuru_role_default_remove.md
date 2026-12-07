@@ -7,7 +7,7 @@ Remove a default role from a specific event.
 Remove a default role from a specific event.
 
 ```
-tsuru role default remove [--user-create <role name>]... [--team-create <role name>]... [flags]
+tsuru role default remove [--team-create <role name>]... [--user-create <role name>]... [flags]
 ```
 
 ### Options
