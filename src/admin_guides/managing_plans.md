@@ -2,7 +2,8 @@
 
 ## Overview
 
-A plan describes how much CPU and memory each unit of an app gets. Every app has a plan, chosen at
+A plan describes how much CPU and memory, and optionally which devices such as GPUs, each unit of
+an app gets. Every app has a plan, chosen at
 `tsuru app create --plan` or, when omitted, the default plan of its pool. On Kubernetes the plan
 becomes the resource requests and limits of the app containers.
 
@@ -15,7 +16,8 @@ A plan has these fields (`POST /plans` JSON names):
 | `memory` | Memory in bytes. `0` means no memory request or limit. Any non-zero value below 4 MiB (4194304) is rejected with `The minimum allowed memory is 4MB`. |
 | `default` | Marks the plan as the default one. Creating a plan with `default: true` removes the flag from every other plan, so there is at most one default plan. |
 | `cpuBurst` | Object `{"default": <factor>, "maxAllowed": <factor>}`, see [CPU burst](#cpu-burst). |
-| `runtimeClassName` | Kubernetes [RuntimeClass](https://kubernetes.io/docs/concepts/containers/runtime-class/) set on the pods of apps using the plan (for example `gvisor`). Empty means the cluster's default runtime. Since tsuru 1.30. |
+| `runtimeClassName` | Kubernetes [RuntimeClass](https://kubernetes.io/docs/concepts/containers/runtime-class/) set on the pods of apps and jobs using the plan (for example `gvisor` or `nvidia`). Empty means the cluster's default runtime. Since tsuru 1.30 for apps and 1.35 for jobs. |
+| `extendedResources` | List of `{"name": <resource>, "quantity": <integer>}` with the Kubernetes extended resources, such as GPUs, that each unit requests, see [GPUs and other extended resources](#gpus-and-other-extended-resources). Since tsuru 1.35. |
 
 When tsuru starts with no plan at all it seeds a set of plans named after their size (`c0.1m0.2`,
 `c1m2`, `c4m8`, ...), with `c0.1m0.2` (100 millicores, 256 MiB) as default. You can remove them and
@@ -50,8 +52,9 @@ cores (`1`, `2`), as a percentage of a core (`50%` = 500 millicores) or as a Kub
 (`100m`, `0.5`). Memory (`-m/--memory`) is bytes or a Kubernetes quantity: `K`, `M`, `G` are
 decimal (`2G` is 2·10⁹ bytes), `Ki`, `Mi`, `Gi` are binary (`2Gi` is 2147483648 bytes).
 
-The CLI can only set name, CPU, memory and `--default`. `cpuBurst` and `runtimeClassName` are
-only settable through the API (or terraform, for `cpu_burst`) by sending JSON to `POST /plans`:
+The CLI can only set name, CPU, memory and `--default`. `cpuBurst`, `runtimeClassName` and
+`extendedResources` are only settable through the API (or terraform, for `cpu_burst`) by sending
+JSON to `POST /plans`:
 
 ```bash
 $ curl -X POST "$TSURU_TARGET/plans" \
@@ -139,6 +142,93 @@ The factor used for a unit is resolved in this order:
 !!! note
     `maxAllowed` only limits the per-app override. A `cpuBurst.default` or cluster
     `cpu-burst-factor` above it is applied as is.
+
+## GPUs and other extended resources
+
+Kubernetes exposes a GPU as an
+[extended resource](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/#extended-resources):
+a countable device that a device plugin announces on the node, for example `nvidia.com/gpu`. A plan
+requests such devices with `extendedResources` (since tsuru 1.35). tsuru adds each entry to both
+the `requests` and the `limits` of the container with the same quantity, because Kubernetes
+requires them to be equal. The overcommit factors and the CPU burst therefore do not apply to
+extended resources; CPU and memory behave as usual.
+
+To offer a GPU plan:
+
+1. Make sure the GPU nodes run a device plugin (for example the NVIDIA device plugin, which
+   announces `nvidia.com/gpu`) and, if they need the NVIDIA container runtime, that a RuntimeClass
+   named `nvidia` exists in the cluster.
+2. Create the plan. The field is only accepted in a JSON body:
+
+    ```bash
+    $ curl -X POST "$TSURU_TARGET/plans" \
+        -H "Authorization: bearer $TSURU_TOKEN" \
+        -H "Content-Type: application/json" \
+        -d '{
+          "name": "gpu-a100-1",
+          "cpumilli": 8000,
+          "memory": 34359738368,
+          "runtimeClassName": "nvidia",
+          "extendedResources": [{"name": "nvidia.com/gpu", "quantity": 1}]
+        }'
+    ```
+
+3. Allow the plan only in the pool that has the GPU nodes, see
+   [Restricting plans per pool](#restricting-plans-per-pool):
+
+    ```bash
+    $ tsuru pool constraint set gpu-pool plan gpu-a100-1
+    ```
+
+4. Create or update an app or job in `gpu-pool` with the plan `gpu-a100-1`.
+
+Without overcommit, each container then gets the resources below and the pod gets
+`runtimeClassName: nvidia`:
+
+```yaml
+resources:
+  requests:
+    cpu: "8"
+    memory: 32Gi
+    nvidia.com/gpu: "1"
+  limits:
+    cpu: "8"
+    memory: 32Gi
+    nvidia.com/gpu: "1"
+```
+
+Plan creation answers `400 invalid value for extendedResources[<index>].<field>` when:
+
+- the name is not a lowercase, domain-prefixed Kubernetes resource name (`gpu` instead of
+  `nvidia.com/gpu`);
+- the prefix is `kubernetes.io` or ends with `.kubernetes.io`, or the name starts with `requests.`;
+- the same name appears twice in the plan;
+- the quantity is zero or negative.
+
+The plan applies to these workloads:
+
+| Workload | Extended resources | Runtime class |
+|----------|--------------------|---------------|
+| App units | yes | yes |
+| Jobs and cron jobs | yes | yes |
+| Isolated `tsuru app run` | no | no |
+| Image builds | no | no |
+
+An isolated `tsuru app run` pod never requests extended resources, so a one-off command does not
+hold a GPU that a unit of the app needs.
+
+Things to know before using GPU plans:
+
+- A rolling update starts new pods before stopping the old ones and each new pod needs a free GPU,
+  so the rollout stalls when the pool has none. For a GPU pool set `max-surge` to `0` and
+  `max-unavailable` to `1` or more in the [cluster custom data](managing_clusters.md), for example
+  `tsuru cluster update cluster1 kubernetes --add-custom gpu-pool:max-surge=0 --add-custom gpu-pool:max-unavailable=1`.
+- Changing the plan of an app changes the pod template, so its units restart, as with a CPU or
+  memory change.
+- Extended resources cannot be set with [per-app overrides](#per-app-overrides); they always come
+  from the plan. To give a GPU to a single process, use a [plan per process](#plan-per-process).
+- tsuru has no quota for GPUs. Use the `plan` pool constraint to control which teams can reach a
+  GPU plan.
 
 ## Per-app overrides
 

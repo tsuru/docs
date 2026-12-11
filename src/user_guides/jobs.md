@@ -57,7 +57,7 @@ $ tsuru job deploy -j nightly-report --dockerfile ./Dockerfile.report ./report/
 
 `--image` and `--dockerfile` are mutually exclusive, and you cannot send files together with `--image`. `.tsuruignore` and `.dockerignore` are honoured. Use `-m` to attach a message to the deploy event. `tsuru job deploy` requires tsuru 1.23.
 
-The deploy pushes the image to tsuru's registry, records it on the job and creates (or updates) the CronJob in the pool's namespace. Every execution uses the plan's resource limits, restarts its pod on failure (`restartPolicy: OnFailure`) and is kept for one day after it finishes so you can inspect it.
+The deploy pushes the image to tsuru's registry, records it on the job and creates (or updates) the CronJob in the pool's namespace. Every execution uses the plan's resource limits (including its runtime class and [extended resources such as GPUs](../admin_guides/managing_plans.md#gpus-and-other-extended-resources), when the plan defines them), restarts its pod on failure (`restartPolicy: OnFailure`) and is kept for one day after it finishes so you can inspect it.
 
 ### The command
 
