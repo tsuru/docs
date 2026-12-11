@@ -6,10 +6,10 @@ authors = ["Tsuru <tsuru@g.globo>"]
 readme = "README.md"
 
 [tool.poetry.dependencies]
-python = "^3.11"
+python = ">=3.11.5,<4.0"
 mkdocs = "^1.4.3"
 mkdocs-material = "^9.5"
-pymdown-extensions = "^10.0.1"
+pymdown-extensions = "^11.0.1"
 mkdocs-swagger-ui-tag = "^0.7.1"
 
 [build-system]
