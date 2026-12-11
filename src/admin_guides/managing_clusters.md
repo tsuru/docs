@@ -190,14 +190,9 @@ cluster as the app, keeping in mind it ships the cluster credentials to those se
   Prometheus triggers also need `kubernetes:keda:prometheus-address-template` in `tsuru.conf`.
 - **VPA** is optional in the same way: recommendations are only read when its CRD exists.
 
-## Kubernetes versions and API permissions
+## Kubernetes versions
 
 The tsuru integration suite currently runs against Kubernetes 1.33, 1.34, 1.35 and 1.36.
-
-tsuru stores app metadata in the `apps.tsuru.io` custom resource. Since tsuru 1.35 the provisioner reads the
-CustomResourceDefinition first and only creates it when it is missing, so with the CRD already installed the
-credentials registered for the cluster need only `get` on `customresourcedefinitions`. Older versions issue a
-`create` on every app operation and therefore need that verb permanently.
 
 ## Replacing a cluster
 
