@@ -37,6 +37,8 @@ You can restart a single process, and a single deployed version, instead of the 
 tsuru app restart -a appname -p worker --version 3
 ```
 
+If the app's resources are gone from the cluster (for example after the pool was moved to a new cluster), a restart recreates them from the last successful version. See [Replacing a cluster](../admin_guides/managing_clusters.md#replacing-a-cluster). Since tsuru 1.33.
+
 ## Check the status of application units
 
 View detailed information about your application, including the state of each unit:

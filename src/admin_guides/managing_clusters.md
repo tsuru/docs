@@ -74,6 +74,9 @@ The cluster API object (`POST /1.3/provisioner/clusters`) accepts two fields the
 
 Terraform maps them to the `kube_config` block and `http_proxy` attribute shown above.
 
+An `exec` plugin runs inside the tsurud container, so its binary must exist there. The `tsuru/api` image ships
+`gke-auth-plugin` (GKE) and, since tsuru 1.33, `aws-iam-authenticator` (EKS).
+
 ## Listing clusters
 
 ```bash
@@ -186,6 +189,31 @@ cluster as the app, keeping in mind it ships the cluster credentials to those se
   with schedules or Prometheus triggers fail with an explicit error telling that KEDA is not installed (since tsuru 1.32).
   Prometheus triggers also need `kubernetes:keda:prometheus-address-template` in `tsuru.conf`.
 - **VPA** is optional in the same way: recommendations are only read when its CRD exists.
+
+## Kubernetes versions and API permissions
+
+The tsuru integration suite currently runs against Kubernetes 1.33, 1.34, 1.35 and 1.36.
+
+tsuru stores app metadata in the `apps.tsuru.io` custom resource. Since tsuru 1.35 the provisioner reads the
+CustomResourceDefinition first and only creates it when it is missing, so with the CRD already installed the
+credentials registered for the cluster need only `get` on `customresourcedefinitions`. Older versions issue a
+`create` on every app operation and therefore need that verb permanently.
+
+## Replacing a cluster
+
+To move a pool to a new, empty cluster (blue-green cluster replacement), bind the pool to the new cluster and
+restart its apps:
+
+```bash
+$ tsuru cluster update old-cluster kubernetes --remove-pool pool1
+$ tsuru cluster update new-cluster kubernetes --add-pool pool1
+$ tsuru app restart -a myapp
+```
+
+Since tsuru 1.33, when `app restart` or `app start` finds no version of the app in the cluster it falls back to the
+last successful version stored in tsuru and recreates the deployments, services and units. Before 1.33 the command
+failed with `No default backend target found` and the app had to be deployed again. `app stop` does nothing on an
+empty cluster, and apps that were never deployed are not affected.
 
 ## Removing a cluster
 

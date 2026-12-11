@@ -109,6 +109,9 @@ Old version images are not kept forever. A garbage collector runs on the API ser
 
 A version marked for removal can no longer be used in a rollback. Admins can set `docker:gc:dry-run` to log what would be removed without deleting anything.
 
+!!! note "Amazon ECR"
+    ECR does not implement the registry delete endpoint, so since tsuru 1.33 images on an ECR host (`<account>.dkr.ecr.<region>.amazonaws.com`, including FIPS and China endpoints) are deleted through the ECR API, both by the garbage collector and on app removal. tsurud authenticates with the default AWS credential chain (environment variables, IAM role of the pod or instance) and needs `ecr:DescribeImages` and `ecr:BatchDeleteImage` on the repositories. The calls honor [`proxy:<host>`](../reference/config.md#services-and-tags).
+
 ## Removed features
 
 | Feature | Status |

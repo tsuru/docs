@@ -122,6 +122,7 @@ Any other key under `healthcheck` or `startupcheck` (including the removed `meth
 
 - `healthcheck` becomes the container's `readinessProbe`. With `force_restart: true` the same probe is also set as the `livenessProbe`.
 - `startupcheck` becomes the `startupProbe`.
+- `tsuru app info -a <app> --json` returns, for each process, the `healthcheck` and `startupcheck` read back from the probes of the running Deployment (since tsuru 1.32).
 - `path` gets a leading `/` added if missing; `allowed_failures`, `interval_seconds` and `timeout_seconds` map to `failureThreshold`, `periodSeconds` and `timeoutSeconds`. HTTP checks pass on any 200-399 status.
 - `deploy_timeout_seconds` is the time the deploy waits for the first successful check. It is floored by the server config `docker:healthcheck:max-time` (120 seconds when unset): a lower value in `tsuru.yaml` is raised to that minimum.
 - On GKE, when the cluster has the `backendconfigs.cloud.google.com` CRD, tsuru also writes a `BackendConfig` per process from the HTTP healthcheck (`path`, `scheme`, `interval_seconds`, `timeout_seconds`, `allowed_failures`), so the Google load balancer probes the same endpoint. Command checks are not used there; the path defaults to `/` and the interval is raised above the timeout when needed.
