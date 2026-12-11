@@ -44,10 +44,7 @@ With the `nfs` plan above a user must supply the plugin fields and the capacity:
 
 ### Image volumes
 
-!!! note "Not in tsuru 1.34"
-    The `image` plugin was merged after tsuru 1.34.0 and ships in the next release.
-
-The `image` plugin mounts an OCI image (or artifact) as a read-only directory, using the Kubernetes [image volume source](https://kubernetes.io/docs/concepts/storage/volumes/#image). Use it to ship static content, models or tooling separately from the app image.
+The `image` plugin mounts an OCI image (or artifact) as a read-only directory, using the Kubernetes [image volume source](https://kubernetes.io/docs/concepts/storage/volumes/#image). Use it to ship static content, models or tooling separately from the app image. Available since tsuru 1.35.
 
 ```yaml
 volume-plans:
