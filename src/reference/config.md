@@ -515,7 +515,8 @@ configuration and exposed by `tsuru router info`.
 ### volume-plans:\<plan\>:\<provisioner\>
 
 Volume plans offered to users. `<provisioner>` is `kubernetes`; its options are `plugin`,
-`storage-class`, `capacity` and `access-modes`, documented with their rules in
+`storage-class`, `capacity`, `access-modes` and, for the `image` plugin, `reference` and
+`pull-policy`, documented with their rules in
 [Volume plans](../user_guides/volumes.md#volume-plans), together with an example. Default: none
 (no volumes can be created).
 

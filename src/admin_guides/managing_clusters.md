@@ -163,6 +163,7 @@ Resolution order for a key (`configForContext` in `provision/kubernetes/cluster.
 | `topology-spread-constraints` | yes | Topology spread constraints applied to app pods | |
 | `debug-container-image` | | Image for `tsuru app shell` ephemeral debug containers | `tsuru/netshoot` |
 | `propagate-kubeconfig` | | Send the cluster `kubeConfig` to service and router APIs (see multi-cluster) | `false` |
+| `enable-image-volumes` | yes | Allow [image volumes](../user_guides/volumes.md#image-volumes) (OCI image mounted read-only). Needs Kubernetes >= 1.36 and containerd >= 2.1 or CRI-O >= 1.31. Since tsuru 1.35 | `false` |
 
 ## Multi-cluster
 
